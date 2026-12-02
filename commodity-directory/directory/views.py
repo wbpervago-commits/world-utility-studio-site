@@ -20,10 +20,23 @@ from .models import (
 )
 
 
+def selected_material_ids(request):
+    raw_id = request.GET.get("material", "").strip()
+    if not raw_id:
+        return None
+    try:
+        selected = Material.objects.get(pk=raw_id, is_active=True)
+    except (Material.DoesNotExist, ValueError):
+        return []
+    if selected.parent_id is None:
+        return list(selected.children.filter(is_active=True).values_list("id", flat=True))
+    return [selected.id]
+
+
 def filtered_companies(request):
     qs = Company.objects.all()
     query = request.GET.get("q", "").strip()
-    material_id = request.GET.get("material", "").strip()
+    material_ids = selected_material_ids(request)
     role = request.GET.get("role", "").strip()
     country = request.GET.get("country", "").strip()
     scale = request.GET.get("scale", "").strip()
@@ -40,8 +53,11 @@ def filtered_companies(request):
             | Q(website__icontains=query)
             | Q(activities__material__name__icontains=query)
         )
-    if material_id:
-        qs = qs.filter(activities__material_id=material_id)
+    if material_ids is not None:
+        if material_ids:
+            qs = qs.filter(activities__material_id__in=material_ids)
+        else:
+            return Company.objects.none()
     if role:
         qs = qs.filter(activities__role=role)
     if country:
@@ -68,7 +84,7 @@ def search(request):
     query_params.pop("page", None)
     context = {
         "page_obj": page_obj,
-        "materials": Material.objects.filter(is_active=True).exclude(parent__isnull=False).order_by("category", "name"),
+        "materials": Material.objects.filter(is_active=True, parent__isnull=True).order_by("category", "name"),
         "leaf_materials": Material.objects.filter(is_active=True, parent__isnull=False).select_related("parent").order_by("category", "name"),
         "roles": CompanyMaterial.ROLE_CHOICES,
         "countries": Company.objects.exclude(country="").values_list("country", flat=True).distinct().order_by("country"),
@@ -113,9 +129,10 @@ def export_xlsx(request):
         ])
     write_sheet(companies_sheet, companies_rows)
 
+    material_ids = selected_material_ids(request)
     activities = CompanyMaterial.objects.filter(company_id__in=company_ids).select_related("company", "material")
-    if request.GET.get("material"):
-        activities = activities.filter(material_id=request.GET["material"])
+    if material_ids is not None:
+        activities = activities.filter(material_id__in=material_ids)
     if request.GET.get("role"):
         activities = activities.filter(role=request.GET["role"])
     rows = [["Global Company ID", "Компания", "Сырьё", "Код материала", "Роль", "Форма", "Марка", "Объём / мощность", "Единица", "Период", "Регион", "Достоверность", "Дата проверки"]]
