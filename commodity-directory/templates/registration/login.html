@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Вход · Global Raw Materials{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card">
+    <div class="eyebrow">Рабочая система</div>
+    <h1>Вход в базу</h1>
+    <p class="muted">Доступ только для авторизованных пользователей.</p>
+    {% if form.errors %}<div class="message error">Неверный логин или пароль. Попробуйте ещё раз.</div>{% endif %}
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <label>Логин<input type="text" name="username" autocomplete="username" required autofocus></label>
+      <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button primary full" type="submit">Войти</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
