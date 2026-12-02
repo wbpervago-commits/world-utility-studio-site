@@ -43,8 +43,8 @@ class Company(models.Model):
         verbose_name = "Компания"
         verbose_name_plural = "Компании"
         indexes = [
-            models.Index(fields=["country", "scale"]),
-            models.Index(fields=["data_quality", "status"]),
+            models.Index(fields=["country", "scale"], name="cmp_country_scale_idx"),
+            models.Index(fields=["data_quality", "status"], name="cmp_quality_status_idx"),
         ]
 
     def save(self, *args, **kwargs):
@@ -112,8 +112,8 @@ class CompanyMaterial(models.Model):
             models.UniqueConstraint(fields=["company", "material", "role"], name="uniq_company_material_role")
         ]
         indexes = [
-            models.Index(fields=["material", "role"]),
-            models.Index(fields=["role", "data_quality"]),
+            models.Index(fields=["material", "role"], name="cm_mat_role_idx"),
+            models.Index(fields=["role", "data_quality"], name="cm_role_quality_idx"),
         ]
 
     def __str__(self):
@@ -175,7 +175,7 @@ class Contact(models.Model):
         ordering = ["company__name", "department", "-is_primary"]
         verbose_name = "Контакт"
         verbose_name_plural = "Контакты"
-        indexes = [models.Index(fields=["department", "is_verified"])]
+        indexes = [models.Index(fields=["department", "is_verified"], name="contact_dept_ver_idx")]
 
     def __str__(self):
         return f"{self.company.name} — {self.get_department_display()} — {self.email or self.phone or self.contact_name}"
@@ -255,8 +255,8 @@ class CommercialRecord(models.Model):
         verbose_name = "Предложение / потребность"
         verbose_name_plural = "Предложения и потребности"
         indexes = [
-            models.Index(fields=["material", "record_type", "status"]),
-            models.Index(fields=["data_quality", "valid_until"]),
+            models.Index(fields=["material", "record_type", "status"], name="cr_mat_kind_stat_idx"),
+            models.Index(fields=["data_quality", "valid_until"], name="cr_quality_valid_idx"),
         ]
 
     def __str__(self):
