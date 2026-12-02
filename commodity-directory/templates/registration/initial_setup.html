@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Первичная настройка · Global Raw Materials{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card wide">
+    <div class="eyebrow">Однократная настройка</div>
+    <h1>Создать владельца базы</h1>
+    <p class="muted">Страница перестанет работать после создания первой учётной записи администратора.</p>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <label>Код первичной настройки<input type="password" name="token" autocomplete="off" required></label>
+      <label>Логин<input type="text" name="username" autocomplete="username" required></label>
+      <label>Email<input type="email" name="email" autocomplete="email" required></label>
+      <label>Пароль<input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Повторите пароль<input type="password" name="password_confirm" autocomplete="new-password" minlength="12" required></label>
+      <button class="button primary full" type="submit">Создать администратора</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
