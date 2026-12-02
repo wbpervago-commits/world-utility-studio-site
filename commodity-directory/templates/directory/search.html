@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Быстрый поиск · Global Raw Materials{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">Единая глобальная база</div>
+    <h1>Быстрый поиск компаний</h1>
+    <p class="muted">Найди производителей, поставщиков, трейдеров и покупателей по сырью и географии.</p>
+  </div>
+  <a class="button outline" href="/admin/">Добавить / изменить данные</a>
+</div>
+
+<section class="filter-card">
+  <form method="get" class="filters">
+    <label class="filter-wide">Компания или ключевое слово
+      <input name="q" value="{{ filters.q|default:'' }}" placeholder="Название, страна, Global ID, материал...">
+    </label>
+    <label>Сырьё
+      <select name="material">
+        <option value="">Любое сырьё</option>
+        {% for group in materials %}
+          <optgroup label="{{ group.name }}">
+            <option value="{{ group.id }}" {% if filters.material == group.id|stringformat:"s" %}selected{% endif %}>Всё направление</option>
+            {% for item in leaf_materials %}
+              {% if item.parent_id == group.id %}
+              <option value="{{ item.id }}" {% if filters.material == item.id|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>
+              {% endif %}
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Роль компании
+      <select name="role">
+        <option value="">Любая роль</option>
+        {% for value, label in roles %}<option value="{{ value }}" {% if filters.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Страна
+      <select name="country">
+        <option value="">Все страны</option>
+        {% for country in countries %}<option value="{{ country }}" {% if filters.country == country %}selected{% endif %}>{{ country }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Масштаб
+      <select name="scale">
+        <option value="">Любой</option>
+        <option value="large" {% if filters.scale == "large" %}selected{% endif %}>Крупная</option>
+        <option value="medium" {% if filters.scale == "medium" %}selected{% endif %}>Средняя</option>
+        <option value="small" {% if filters.scale == "small" %}selected{% endif %}>Малая</option>
+        <option value="unknown" {% if filters.scale == "unknown" %}selected{% endif %}>Не определён</option>
+      </select>
+    </label>
+    <label>Достоверность
+      <select name="quality">
+        <option value="">Любая</option>
+        <option value="A" {% if filters.quality == "A" %}selected{% endif %}>A — подтверждено</option>
+        <option value="B" {% if filters.quality == "B" %}selected{% endif %}>B — высокая вероятность</option>
+        <option value="C" {% if filters.quality == "C" %}selected{% endif %}>C — кандидат</option>
+      </select>
+    </label>
+    <label>Контакты
+      <select name="contact">
+        <option value="">Не важно</option>
+        <option value="email" {% if filters.contact == "email" %}selected{% endif %}>Есть email</option>
+        <option value="phone" {% if filters.contact == "phone" %}selected{% endif %}>Есть телефон</option>
+        <option value="both" {% if filters.contact == "both" %}selected{% endif %}>Есть email и телефон</option>
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button class="button primary" type="submit">Найти компании</button>
+      <a class="button ghost" href="{% url 'search' %}">Сбросить</a>
+    </div>
+  </form>
+</section>
+
+<div class="results-head">
+  <div><strong>{{ total }}</strong> компаний найдено</div>
+  <a class="button export" href="{% url 'export_xlsx' %}{% if querystring %}?{{ querystring }}{% endif %}">Экспортировать в Excel</a>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead><tr><th>Компания</th><th>Страна</th><th>Деятельность</th><th>Контакты</th><th>Данные</th></tr></thead>
+  <tbody>
+  {% for company in page_obj %}
+    <tr>
+      <td>
+        <a class="company-link" href="{% url 'company_detail' company.pk %}">{{ company.name }}</a>
+        <div class="small muted">{{ company.global_id }}{% if company.city %} · {{ company.city }}{% endif %}</div>
+        {% if company.website %}<a class="small" href="{{ company.website }}" target="_blank" rel="noopener">{{ company.website }}</a>{% endif %}
+      </td>
+      <td>{{ company.country|default:"—" }}</td>
+      <td>
+        {% for activity in company.activities.all|slice:":4" %}
+          <div class="activity-line"><span>{{ activity.material.name }}</span><small>{{ activity.get_role_display }}</small></div>
+        {% empty %}<span class="muted">Не указано</span>{% endfor %}
+      </td>
+      <td>
+        {% for contact in company.contacts.all|slice:":2" %}
+          {% if contact.email %}<div class="small"><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></div>{% endif %}
+          {% if contact.phone %}<div class="small">{{ contact.phone }}</div>{% endif %}
+        {% empty %}<span class="muted">Не найдены</span>{% endfor %}
+      </td>
+      <td><span class="quality q-{{ company.data_quality }}">{{ company.data_quality }}</span><div class="small muted">{{ company.get_scale_display }}</div></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5" class="empty-state">По заданным условиям компании пока не найдены. Добавь записи через раздел управления или измени фильтры.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="pagination">
+  {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">← Назад</a>{% endif %}
+  <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Вперёд →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
