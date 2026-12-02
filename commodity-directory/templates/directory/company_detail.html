@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} · Global Raw Materials{% endblock %}
+{% block content %}
+<div class="detail-heading">
+  <a class="back-link" href="{% url 'search' %}">← Вернуться к поиску</a>
+  <div class="eyebrow">{{ company.global_id }}</div>
+  <h1>{{ company.name }}</h1>
+  <p class="muted">{{ company.legal_name }}{% if company.country %} · {{ company.country }}{% endif %}{% if company.city %}, {{ company.city }}{% endif %}</p>
+  <div class="detail-tags"><span class="quality q-{{ company.data_quality }}">{{ company.data_quality }} — достоверность</span><span class="tag">{{ company.get_scale_display }}</span><span class="tag">{{ company.get_status_display }}</span></div>
+</div>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Основная информация</h2>
+    <dl class="facts">
+      <dt>Сайт</dt><dd>{% if company.website %}<a href="{{ company.website }}" target="_blank" rel="noopener">{{ company.website }}</a>{% else %}—{% endif %}</dd>
+      <dt>Регистрационный номер</dt><dd>{{ company.registration_number|default:"—" }}</dd>
+      <dt>Адрес</dt><dd>{{ company.address|default:"—" }}</dd>
+      <dt>Материнская компания</dt><dd>{{ company.parent_company|default:"—" }}</dd>
+      <dt>Примечания</dt><dd>{{ company.notes|default:"—" }}</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <div class="section-title"><h2>Контакты</h2><a href="/admin/directory/contact/add/">Добавить</a></div>
+    {% for item in company.contacts.all %}
+      <div class="contact-card">
+        <strong>{{ item.get_department_display }}</strong>{% if item.contact_name %}<span>{{ item.contact_name }}{% if item.job_title %} · {{ item.job_title }}{% endif %}</span>{% endif %}
+        {% if item.email %}<a href="mailto:{{ item.email }}">{{ item.email }}</a>{% endif %}
+        {% if item.phone %}<span>{{ item.phone }}</span>{% endif %}
+        <small>{% if item.is_verified %}Контакт проверен{% else %}Не проверен{% endif %}</small>
+      </div>
+    {% empty %}<p class="muted">Контакты пока не добавлены.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="panel section-panel">
+  <div class="section-title"><h2>Сырьё и роли компании</h2><a href="/admin/directory/companymaterial/add/">Добавить</a></div>
+  <div class="table-wrap"><table class="data-table compact"><thead><tr><th>Материал</th><th>Роль</th><th>Форма / марка</th><th>Объём / мощность</th><th>Достоверность</th></tr></thead><tbody>
+  {% for item in company.activities.all %}<tr><td>{{ item.material.name }}</td><td>{{ item.get_role_display }}</td><td>{{ item.product_form }}{% if item.grade %}<br>{{ item.grade }}{% endif %}</td><td>{% if item.capacity %}{{ item.capacity }} {{ item.unit }} {{ item.period }}{% else %}—{% endif %}</td><td>{{ item.data_quality }}</td></tr>{% empty %}<tr><td colspan="5">Деятельность пока не добавлена.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel section-panel">
+  <div class="section-title"><h2>Предложения и потребности</h2><a href="/admin/directory/commercialrecord/add/">Добавить</a></div>
+  <div class="table-wrap"><table class="data-table compact"><thead><tr><th>Тип</th><th>Сырьё</th><th>Спецификация</th><th>Объём</th><th>Место</th><th>Статус</th></tr></thead><tbody>
+  {% for item in company.commercial_records.all %}<tr><td>{{ item.get_record_type_display }}</td><td>{{ item.material.name }}</td><td>{{ item.specification|default:"—" }}</td><td>{% if item.quantity %}{{ item.quantity }} {{ item.unit }}{% else %}—{% endif %}</td><td>{{ item.location|default:"—" }}</td><td>{{ item.get_status_display }}</td></tr>{% empty %}<tr><td colspan="6">Пока нет записей.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel section-panel">
+  <div class="section-title"><h2>Производственные объекты</h2><a href="/admin/directory/productionasset/add/">Добавить</a></div>
+  <div class="table-wrap"><table class="data-table compact"><thead><tr><th>Объект</th><th>Тип</th><th>Страна / регион</th><th>Сырьё</th><th>Мощность</th></tr></thead><tbody>
+  {% for item in company.assets.all %}<tr><td>{{ item.name }}</td><td>{{ item.get_asset_type_display }}</td><td>{{ item.country }} {{ item.location }}</td><td>{{ item.material|default:"—" }}</td><td>{% if item.capacity %}{{ item.capacity }} {{ item.unit }} {{ item.period }}{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Объекты пока не добавлены.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="panel section-panel">
+  <div class="section-title"><h2>Источники и проверка</h2><a href="/admin/directory/source/add/">Добавить</a></div>
+  {% for item in company.sources.all %}<div class="source-row"><a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title|default:item.url }}</a><span>{{ item.get_source_type_display }} · {{ item.data_quality }} · {{ item.checked_at|default:"не проверен" }}</span><p>{{ item.notes }}</p></div>{% empty %}<p class="muted">Источники пока не добавлены.</p>{% endfor %}
+</section>
+{% endblock %}
