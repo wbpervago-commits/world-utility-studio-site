@@ -1,0 +1,177 @@
+from django.db import migrations, models
+import django.db.models.deletion
+import django.utils.timezone
+
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies = []
+
+    operations = [
+        migrations.CreateModel(
+            name="Company",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("global_id", models.CharField(blank=True, editable=False, max_length=24, unique=True, verbose_name="Global Company ID")),
+                ("name", models.CharField(db_index=True, max_length=255, verbose_name="Название компании")),
+                ("legal_name", models.CharField(blank=True, max_length=255, verbose_name="Юридическое название")),
+                ("country", models.CharField(blank=True, db_index=True, max_length=100, verbose_name="Страна")),
+                ("city", models.CharField(blank=True, max_length=120, verbose_name="Город")),
+                ("address", models.TextField(blank=True, verbose_name="Адрес")),
+                ("website", models.URLField(blank=True, verbose_name="Сайт")),
+                ("registration_number", models.CharField(blank=True, db_index=True, max_length=100, verbose_name="Регистрационный номер")),
+                ("scale", models.CharField(choices=[("large", "Крупная"), ("medium", "Средняя"), ("small", "Малая"), ("unknown", "Не определён")], default="unknown", max_length=12, verbose_name="Масштаб")),
+                ("status", models.CharField(choices=[("active", "Действует"), ("inactive", "Не действует"), ("unknown", "Не проверен")], default="unknown", max_length=12, verbose_name="Статус")),
+                ("data_quality", models.CharField(choices=[("A", "A — подтверждено"), ("B", "B — высокая вероятность"), ("C", "C — кандидат")], default="C", max_length=1, verbose_name="Достоверность компании")),
+                ("notes", models.TextField(blank=True, verbose_name="Примечания")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Добавлена")),
+                ("updated_at", models.DateTimeField(auto_now=True, verbose_name="Обновлена")),
+                ("parent_company", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="subsidiaries", to="directory.company", verbose_name="Материнская компания")),
+            ],
+            options={"verbose_name": "Компания", "verbose_name_plural": "Компании", "ordering": ["name"]},
+        ),
+        migrations.CreateModel(
+            name="Material",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("code", models.SlugField(max_length=60, unique=True, verbose_name="Код материала")),
+                ("name", models.CharField(db_index=True, max_length=180, verbose_name="Материал")),
+                ("name_en", models.CharField(blank=True, max_length=180, verbose_name="Название на английском")),
+                ("category", models.CharField(db_index=True, max_length=80, verbose_name="Направление")),
+                ("aliases", models.TextField(blank=True, help_text="Разделяйте названия точкой с запятой.", verbose_name="Альтернативные названия")),
+                ("hs_codes", models.TextField(blank=True, verbose_name="Коды HS")),
+                ("description", models.TextField(blank=True, verbose_name="Описание")),
+                ("is_active", models.BooleanField(default=True, verbose_name="Активен")),
+                ("parent", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, related_name="children", to="directory.material", verbose_name="Родительская категория")),
+            ],
+            options={"verbose_name": "Материал", "verbose_name_plural": "Классификатор сырья", "ordering": ["category", "name"]},
+        ),
+        migrations.CreateModel(
+            name="Source",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("title", models.CharField(blank=True, max_length=255, verbose_name="Название источника")),
+                ("url", models.URLField(max_length=1000, verbose_name="URL источника")),
+                ("source_type", models.CharField(choices=[("official", "Официальный сайт / отчёт"), ("government", "Государственный реестр"), ("industry", "Отраслевое объединение"), ("trade", "Торговая площадка / тендер"), ("news", "СМИ"), ("directory", "Каталог компаний"), ("other", "Другой источник")], default="other", max_length=20, verbose_name="Тип источника")),
+                ("accessed_at", models.DateField(default=django.utils.timezone.localdate, verbose_name="Дата получения")),
+                ("checked_at", models.DateField(blank=True, null=True, verbose_name="Дата последней проверки")),
+                ("data_quality", models.CharField(choices=[("A", "A — подтверждено"), ("B", "B — высокая вероятность"), ("C", "C — кандидат")], default="C", max_length=1, verbose_name="Достоверность")),
+                ("notes", models.TextField(blank=True, verbose_name="Что подтверждает источник")),
+                ("company", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, related_name="sources", to="directory.company", verbose_name="Компания")),
+                ("material", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="sources", to="directory.material", verbose_name="Материал")),
+            ],
+            options={"verbose_name": "Источник", "verbose_name_plural": "Источники", "ordering": ["-accessed_at"]},
+        ),
+        migrations.CreateModel(
+            name="CompanyMaterial",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("role", models.CharField(choices=[("producer", "Производитель / добытчик"), ("processor", "Переработчик"), ("supplier", "Поставщик / продавец"), ("trader", "Трейдер / брокер"), ("exporter", "Экспортёр"), ("importer", "Импортёр"), ("buyer", "Покупатель"), ("distributor", "Дистрибьютор / оптовик"), ("aggregator", "Кооператив / агрегатор"), ("recycler", "Переработчик вторсырья")], db_index=True, max_length=20, verbose_name="Роль")),
+                ("product_form", models.CharField(blank=True, max_length=120, verbose_name="Форма продукта")),
+                ("grade", models.CharField(blank=True, max_length=180, verbose_name="Марка / спецификация")),
+                ("capacity", models.DecimalField(blank=True, decimal_places=3, max_digits=18, null=True, verbose_name="Мощность / объём")),
+                ("unit", models.CharField(blank=True, max_length=30, verbose_name="Единица измерения")),
+                ("period", models.CharField(blank=True, help_text="Например: в месяц, в год; только при наличии источника.", max_length=40, verbose_name="Период")),
+                ("operating_region", models.CharField(blank=True, max_length=180, verbose_name="Регион деятельности")),
+                ("data_quality", models.CharField(choices=[("A", "A — подтверждено"), ("B", "B — высокая вероятность"), ("C", "C — кандидат")], default="C", max_length=1, verbose_name="Достоверность связи")),
+                ("verified_at", models.DateField(blank=True, null=True, verbose_name="Дата проверки")),
+                ("notes", models.TextField(blank=True, verbose_name="Примечания")),
+                ("company", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="activities", to="directory.company", verbose_name="Компания")),
+                ("material", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="company_activities", to="directory.material", verbose_name="Сырьё")),
+            ],
+            options={"verbose_name": "Деятельность компании", "verbose_name_plural": "Материалы и роли компаний", "ordering": ["company__name", "material__name", "role"]},
+        ),
+        migrations.CreateModel(
+            name="Contact",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("department", models.CharField(choices=[("sales", "Продажи"), ("procurement", "Закупки"), ("export", "Экспорт"), ("import", "Импорт"), ("logistics", "Логистика"), ("general", "Общие контакты"), ("management", "Руководство"), ("other", "Другой отдел")], default="general", max_length=20, verbose_name="Отдел")),
+                ("contact_name", models.CharField(blank=True, max_length=180, verbose_name="Контактное лицо")),
+                ("job_title", models.CharField(blank=True, max_length=180, verbose_name="Должность")),
+                ("email", models.EmailField(blank=True, db_index=True, max_length=254, verbose_name="Email")),
+                ("phone", models.CharField(blank=True, max_length=80, verbose_name="Телефон")),
+                ("is_primary", models.BooleanField(default=False, verbose_name="Основной контакт")),
+                ("is_verified", models.BooleanField(default=False, verbose_name="Контакт проверен")),
+                ("notes", models.TextField(blank=True, verbose_name="Примечания")),
+                ("company", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="contacts", to="directory.company", verbose_name="Компания")),
+                ("source", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="contacts", to="directory.source", verbose_name="Источник контакта")),
+            ],
+            options={"verbose_name": "Контакт", "verbose_name_plural": "Контакты", "ordering": ["company__name", "department", "-is_primary"]},
+        ),
+        migrations.CreateModel(
+            name="ProductionAsset",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("name", models.CharField(max_length=255, verbose_name="Название объекта")),
+                ("asset_type", models.CharField(choices=[("field", "Месторождение"), ("mine", "Шахта"), ("quarry", "Карьер"), ("plant", "Завод / фабрика"), ("farm", "Ферма / хозяйство"), ("terminal", "Терминал / порт"), ("other", "Другой объект")], default="other", max_length=20, verbose_name="Тип объекта")),
+                ("country", models.CharField(blank=True, max_length=100, verbose_name="Страна")),
+                ("location", models.CharField(blank=True, max_length=180, verbose_name="Регион / местоположение")),
+                ("capacity", models.DecimalField(blank=True, decimal_places=3, max_digits=18, null=True, verbose_name="Мощность")),
+                ("unit", models.CharField(blank=True, max_length=30, verbose_name="Единица")),
+                ("period", models.CharField(blank=True, max_length=40, verbose_name="Период мощности")),
+                ("status", models.CharField(blank=True, max_length=120, verbose_name="Статус объекта")),
+                ("company", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="assets", to="directory.company", verbose_name="Компания")),
+                ("material", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="assets", to="directory.material", verbose_name="Сырьё")),
+                ("source", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="assets", to="directory.source", verbose_name="Источник")),
+            ],
+            options={"verbose_name": "Производственный объект", "verbose_name_plural": "Месторождения и объекты", "ordering": ["company__name", "name"]},
+        ),
+        migrations.CreateModel(
+            name="CommercialRecord",
+            fields=[
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
+                ("record_type", models.CharField(choices=[("offer", "Предложение о продаже"), ("demand", "Потребность в закупке")], db_index=True, max_length=10, verbose_name="Тип записи")),
+                ("specification", models.CharField(blank=True, max_length=255, verbose_name="Спецификация / марка")),
+                ("quantity", models.DecimalField(blank=True, decimal_places=3, max_digits=18, null=True, verbose_name="Объём")),
+                ("unit", models.CharField(blank=True, max_length=30, verbose_name="Единица измерения")),
+                ("frequency", models.CharField(choices=[("spot", "Разовая поставка"), ("daily", "Ежедневно"), ("monthly", "Ежемесячно"), ("quarterly", "Ежеквартально"), ("annual", "Ежегодно"), ("unknown", "Не указано")], default="unknown", max_length=12, verbose_name="Периодичность")),
+                ("incoterms", models.CharField(blank=True, max_length=20, verbose_name="Incoterms")),
+                ("location", models.CharField(blank=True, max_length=180, verbose_name="Место отгрузки / доставки")),
+                ("country", models.CharField(blank=True, max_length=100, verbose_name="Страна")),
+                ("price", models.DecimalField(blank=True, decimal_places=4, max_digits=18, null=True, verbose_name="Цена")),
+                ("price_currency", models.CharField(blank=True, max_length=3, verbose_name="Валюта цены")),
+                ("valid_until", models.DateField(blank=True, null=True, verbose_name="Действительно до")),
+                ("status", models.CharField(choices=[("current", "Актуально"), ("pending", "Требует проверки"), ("expired", "Истекло"), ("closed", "Закрыто")], default="pending", max_length=12, verbose_name="Статус")),
+                ("data_quality", models.CharField(choices=[("A", "A — подтверждено"), ("B", "B — высокая вероятность"), ("C", "C — кандидат")], default="C", max_length=1, verbose_name="Достоверность")),
+                ("notes", models.TextField(blank=True, verbose_name="Примечания")),
+                ("created_at", models.DateTimeField(auto_now_add=True, verbose_name="Добавлено")),
+                ("company", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="commercial_records", to="directory.company", verbose_name="Компания")),
+                ("material", models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name="commercial_records", to="directory.material", verbose_name="Сырьё")),
+                ("source", models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name="commercial_records", to="directory.source", verbose_name="Источник")),
+            ],
+            options={"verbose_name": "Предложение / потребность", "verbose_name_plural": "Предложения и потребности", "ordering": ["-created_at"]},
+        ),
+        migrations.AddConstraint(
+            model_name="companymaterial",
+            constraint=models.UniqueConstraint(fields=("company", "material", "role"), name="uniq_company_material_role"),
+        ),
+        migrations.AddIndex(
+            model_name="company",
+            index=models.Index(fields=["country", "scale"], name="cmp_country_scale_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="company",
+            index=models.Index(fields=["data_quality", "status"], name="cmp_quality_status_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="companymaterial",
+            index=models.Index(fields=["material", "role"], name="cm_mat_role_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="companymaterial",
+            index=models.Index(fields=["role", "data_quality"], name="cm_role_quality_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="contact",
+            index=models.Index(fields=["department", "is_verified"], name="contact_dept_ver_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="commercialrecord",
+            index=models.Index(fields=["material", "record_type", "status"], name="cr_mat_kind_stat_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="commercialrecord",
+            index=models.Index(fields=["data_quality", "valid_until"], name="cr_quality_valid_idx"),
+        ),
+    ]
