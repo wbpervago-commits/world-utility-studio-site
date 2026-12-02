@@ -6,6 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-local-development-key-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "false").strip().lower() == "true"
+INITIAL_SETUP_TOKEN = os.getenv("INITIAL_SETUP_TOKEN", "")
 
 def csv_setting(name):
     return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
